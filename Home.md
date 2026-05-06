@@ -18,7 +18,7 @@ If something's missing or outdated, feel free to flag it. And if you're stuck on
 | [Server Resources & Hardware](Server-Resources-and-Hardware) | Node specs, GPU info, how to check availability |
 | [Filesystems & Storage](Filesystems-and-Storage) | Mount points, where to put what, quotas |
 | [Dataset Management](Dataset-Management) | Naming conventions, permissions, archival policy |
-| [Software & Environments](Software-and-Environments) | Conda/uv setup, git + GitHub proxy, Jupyter, Docker |
+| [Software & Environments](Software-and-Environments) | Conda/uv setup, git + GitHub proxy, Jupyter |
 | [Troubleshooting & FAQs](Troubleshooting-and-FAQs) | Common errors, SSH issues, disk/GPU problems |
 
 ---
