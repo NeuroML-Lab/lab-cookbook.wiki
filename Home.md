@@ -1,36 +1,35 @@
-# NeuroML Lab — Server Cookbook
+# Khosla Lab — Server Cookbook 
 
-Welcome to the NeuroML Lab server wiki! This is the central reference for everything related to lab computing infrastructure -- accounts, storage, datasets, software, and troubleshooting.
+Welcome! This wiki is meant to be an informal reference for everything compute-related in the NeuroML Lab -- getting set up, finding datasets, running experiments, and fixing things when they go sideways.
 
-**Server Manager:** Chaitanya Kapoor ([chkapoor@ucsd.edu](chkapoor@ucsd.edu))
+If something's missing or outdated, feel free to flag it. And if you're stuck on anything, just reach out directly.
+
+**Server Manager:** Chaitanya Kapoor -- [chkapoor@ucsd.edu](mailto:chkapoor@ucsd.edu)  
+**Nodes:** `khoslalab-1.ucsd.edu` ; `khoslalab-2.ucsd.edu`  
+**GPUs:** 8x NVIDIA A40 per node (16 total)
 
 ---
 
-## Quick Links
+## Quick links
 
-| I want to… | Go to |
+| Section | What's in it |
 |---|---|
-| Get a server account | [Account Requests & Onboarding](Account-Requests-and-Onboarding) |
-| Understand the filesystems | [Filesystems & Storage](Filesystems-and-Storage) |
-| Store or access a dataset | [Dataset Management](Dataset-Management) |
-| Check server specs & GPUs | [Server Resources & Hardware](Server-Resources-and-Hardware) |
-| Set up Python / conda | [Software & Environments](Software-and-Environments) |
-| Fix a common problem | [Troubleshooting & FAQs](Troubleshooting-and-FAQs) |
+| [Account Requests & Onboarding](Account-Requests-and-Onboarding) | How to get access, SSH setup, new member checklist |
+| [Server Resources & Hardware](Server-Resources-and-Hardware) | Node specs, GPU info, how to check availability |
+| [Filesystems & Storage](Filesystems-and-Storage) | Mount points, where to put what, quotas |
+| [Dataset Management](Dataset-Management) | Naming conventions, permissions, archival policy |
+| [Software & Environments](Software-and-Environments) | Conda/uv setup, git + GitHub proxy, Jupyter, Docker |
+| [Troubleshooting & FAQs](Troubleshooting-and-FAQs) | Common errors, SSH issues, disk/GPU problems |
 
 ---
 
-## Lab Servers at a Glance
+## A few ground rules
 
-| Hostname | GPUs | Local fast storage | NFS |
-|---|---|---|---|
-| `khoslalab-1.ucsd.edu` | 8 x NVIDIA A40 | 3.5T NVMe (`/scratch`) | `/mnt/cogsci` |
-| `khoslalab-2.ucsd.edu` | 8 x NVIDIA A40 | 3.5T NVMe (`/scratch`) | `/mnt/cogsci` |
+These keep things running smoothly for everyone -- please read before your first session:
 
-Both nodes share a 14T RAID array at `/data` and mount the lab NFS at `/mnt/cogsci`.
+- **Don't store datasets or model weights in your home directory.** Use `/mnt/cogsci` for shared data and `/data` for your own work.
+- **Don't hoard GPUs.** Check `nvidia-smi` before launching and release resources when you're not actively training.
+- **Never `sudo pip install`.** Always activate a conda or uv environment first.
+- **When in doubt, ask.** Email [chkapoor@ucsd.edu](mailto:chkapoor@ucsd.edu) -- it's much faster than debugging alone.
 
 ---
-
-## Some General Rules
-
-- **Do not store large datasets in your home directory.** Use `/data` or `/mnt/cogsci` as appropriate.
-- **Do not use `/scratch` for long-term storage.** It is per-node and not backed up.

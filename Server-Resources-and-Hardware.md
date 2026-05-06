@@ -1,33 +1,22 @@
 # Server Resources & Hardware
 
-This page describes the lab's compute nodes, GPU specs, and how to check resource availability before starting a job.
+Here's everything you need to know about the lab's compute nodes -- what's in them, how to check what's free, and how to be a good citizen when resources are shared.
 
 ---
 
-## Nodes
+## Node overview
 
-| Hostname | CPUs | RAM | GPUs | OS |
-|---|---|---|---|---|
-| `khoslalab-1.ucsd.edu` | TBD | TBD | 8 × NVIDIA A40 (48 GB each) | Ubuntu/Debian |
-| `khoslalab-2.ucsd.edu` | TBD | TBD | 8 × NVIDIA A40 (48 GB each) | Ubuntu/Debian |
+The lab has two nodes. They share the same NFS storage, so files you write there are visible from either machine.
 
-> Fill in CPU and RAM specs by running `lscpu` and `free -h` on each node.
+| | `khoslalab-1.ucsd.edu` | `khoslalab-2.ucsd.edu` |
+|---|---|---|
+| **GPUs** | 8x NVIDIA A40 (48 GiB each) | 8x NVIDIA A40 (48 GiB each) |
+| **Total GPU memory** | 384 GiB | 384 GiB |
+| **Local scratch** | 3.5 TiB NVMe (`/scratch`) | 3.5 TiB NVMe (`/scratch`) |
+| **Local data** | 14 TiB NVMe RAID (`/data`) | 14 TiB NVMe RAID (`/data`) |
+| **Shared NFS** | `/mnt/cogsci` (65 TiB) | `/mnt/cogsci` (65 TiB) |
 
-Both nodes are independent — jobs running on node 1 do not affect node 2 and vice versa. They share the NFS mount at `/mnt/cogsci` and have separate local `/scratch` and `/data` volumes.
-
----
-
-## GPU specs — NVIDIA A40
-
-| Property | Value |
-|---|---|
-| VRAM | 48 GB GDDR6 |
-| Architecture | Ampere |
-| CUDA Compute Capability | 8.6 |
-| NVLink | No (PCIe only between GPUs on same node) |
-| Tensor Cores | Yes (3rd gen) |
-
-Each node has **8 A40s**, giving 384 GB of total GPU memory per node.
+> `/scratch` and `/data` are exceptions -- they are local to each node and **not shared**. Everything else (`/mnt/cogsci`, home directories) is visible from both nodes.
 
 ---
 
@@ -36,85 +25,89 @@ Each node has **8 A40s**, giving 384 GB of total GPU memory per node.
 Before launching a job, always check what's free:
 
 ```bash
-# Quick overview of all GPUs — usage, memory, processes
+# Quick overview of all 8 GPUs
 nvidia-smi
 
-# More compact view showing per-GPU memory and utilisation
-nvidia-smi --query-gpu=index,name,memory.used,memory.free,utilization.gpu --format=csv
+# Live view — refreshes every 2 seconds
+watch -n 2 nvidia-smi
 
-# See which users are currently using GPUs
-nvidia-smi pmon -c 1
+# Compact summary: GPU index, memory used/total, utilization
+nvidia-smi --query-gpu=index,name,memory.used,memory.total,utilization.gpu --format=csv
 ```
-I personally prefer using `nvitop` to see GPU utilization, just because the UI is significantly better than `nvidia-smi` and is dynamic! This can be installed as a python package ([instructions here])(https://github.com/XuehaiPan/nvitop).
 
-> **Lab etiquette:** If someone else is using a GPU, please do not start a job on it without checking with them first. 
-
----
-
-## CPU and memory
+To see who's using a GPU:
 
 ```bash
-# CPU count and architecture
-lscpu | grep -E "^CPU\(s\)|Model name|Thread|Socket"
-
-# Available RAM
-free -h
-
-# Current CPU and memory usage by user
-top -b -n1 | head -20
-htop   # if installed
+# Shows processes attached to each GPU
+nvidia-smi | grep -A2 "Processes"
 ```
 
 ---
 
-## Checking disk space
+## Checking CPU and memory
 
 ```bash
-# All mounted filesystems
-df -hT | grep -v tmpfs
-
-# Usage of a specific directory
-du -sh /data/*
-du -sh /scratch/*
+nproc        # number of CPU cores
+htop         # interactive CPU + memory view
+free -h      # memory summary
 ```
-
-See [Filesystems & Storage](Filesystems-and-Storage) for a full description of each mount point.
 
 ---
 
-## Port forwarding
+## Port forwarding (Jupyter, TensorBoard, etc.)
 
-If you run a service on a server (Jupyter notebook, TensorBoard, etc.) and want to access it from your local browser:
+Since the nodes aren't directly accessible from your browser, you'll use SSH port forwarding to tunnel traffic to your local machine.
 
 ```bash
-# On your local machine — forward remote port 8888 to local port 8888
-ssh -L 8888:localhost:8888 <your-username>@khoslalab-1.ucsd.edu
+# On your local machine — forward local port 8888 to the node
+ssh -N -f -L localhost:8888:localhost:8888 <user-name>@khoslalab-1.ucsd.edu
 
-# Then open http://localhost:8888 in your browser
+# Then on the node, start your service
+jupyter notebook --port=8888
+# or
+tensorboard --logdir /data/projects/$USER/my-run/logs --port=8888
 ```
 
-For TensorBoard:
-```bash
-# On the server — launch TensorBoard on a specific port
-tensorboard --logdir=./runs --port=6006
-
-# On your local machine — forward that port
-ssh -L 6006:localhost:6006 <your-username>@khoslalab-1.ucsd.edu
-```
+Open `http://localhost:8888` in your browser and you're in.
 ---
 
-## Node status and uptime
+## Persistent sessions (please use these!)
+
+Any process running in a plain SSH session will be killed the moment you disconnect. Always wrap long-running jobs in `screen` or `tmux`:
+
+**screen:**
 
 ```bash
-# System uptime and load average
-uptime
+screen -S my-experiment      # start a named session
+# ... launch your job ...
+# Ctrl+A, then D to detach (job keeps running)
 
-# Who is logged in and what they're running
-w
-
-# Recent system messages (useful for diagnosing hardware issues)
-dmesg | tail -50
-journalctl -xe | tail -50
+screen -ls                   # list active sessions
+screen -r my-experiment      # reattach
 ```
 
-Please contact **chkapoor@ucsd.edu** if you notice a node is down or behaving unexpectedly.
+**tmux:**
+
+```bash
+tmux new -s my-experiment    # start a named session
+# ... launch your job ...
+# Ctrl+B, then D to detach
+
+tmux ls                      # list sessions
+tmux attach -t my-experiment # reattach
+```
+
+Both work great and identical to one another.
+
+---
+
+## GPU etiquette
+
+We're sharing 8 GPUs per node across the whole lab, so a little consideration goes a long way:
+
+- **Check before you launch.** A quick `nvidia-smi` takes 2 seconds and tells you what's available.
+- **Don't request more GPUs than your job needs.** If you're running a single-GPU experiment, don't grab 4.
+- **Kill idle GPU processes.** A process with 0% utilization that's sitting on a GPU blocks everyone else.
+- **Coordinate for big runs.** If you need all 8 GPUs for a multi-day job, give the lab a heads-up. 
+
+---
