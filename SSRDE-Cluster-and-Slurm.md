@@ -38,23 +38,30 @@ You write a job script --> sbatch myscript.sh -->  Slurm queues it  -->  runs on
 
 There are two basic modes:
 - **Batch jobs** (`sbatch`) - fire-and-forget scripts. This is what you'll use for training runs.
-- **Interactive jobs** (`salloc`) - get a live shell on a compute node. Great for debugging and prototyping.
+- **Interactive jobs** (`srun --pty`) - get a live shell on a compute node. Great for debugging and prototyping.
 
 ---
 
 ## Checking what's available
 
 ```bash
-# See all partitions and node states
-sinfo
+sinfo -o "%n %P %G %t"
+```
 
-# Check available GPU nodes specifically
-sinfo -p <partition> -O Partition,Nodes,CPUs,Memory,Gres
+On SSRDE, the lab's node looks like this:
+
+```
+HOSTNAMES     PARTITION  GRES             STATE
+ssrde-c-k02   khosla     gpu:a40:8        idle   ← our node
+ssrde-c-a01   general*   gpu:rtx6000ada:2 mix
+ssrde-c-a02   general*   gpu:rtx6000ada:2 mix
+ssrde-c-b01   general*   gpu:rtx6000ada:1 mix
+ssrde-c-c01   general*   (null)           mix
 ```
 
 Node states to know:
 - `idle` - fully free, ready to go
-- `mix` - some resources available
+- `mix` - some resources in use, some available
 - `alloc` - fully occupied
 - `drain` - offline for maintenance
 
@@ -62,11 +69,11 @@ Node states to know:
 
 ## Interactive jobs (for debugging)
 
-When you just want to poke around on a compute node interactively, such as running a quick test, checking your data loads, debugging a crash, use `salloc`:
+When you just want to poke around on a compute node interactively, such as running a quick test, checking your data loads, debugging a crash, use `srun --pty`:
 
 ```bash
 # Request 1 GPU interactively
-salloc -p <gpu-partition> -G 1 -c 4 --mem=32G
+srun -p khosla --gres=gpu:a40:1 -c 4 --mem=32G --pty bash -i
 
 # Your prompt will change to the compute node once resources are allocated
 # Run your code as normal, then exit when done (or CTRL + D)
@@ -86,8 +93,8 @@ For anything longer than a quick test, one should write a job script and submit 
 
 # Slurm job options 
 #SBATCH --job-name=my-experiment
-#SBATCH -p <gpu-partition>           # partition name 
-#SBATCH -G 1                         # number of GPUs
+#SBATCH -p khosla                    # partition name 
+#SBATCH --gres=gpu:a40:1             # number of GPUs
 #SBATCH -c 8                         # CPU cores
 #SBATCH --mem=64G                    # RAM
 #SBATCH --time=12:00:00              # wall time limit (HH:MM:SS)
@@ -132,8 +139,8 @@ Your script runs on the compute node and output is written to the log file - you
 ### GPUs
 
 ```bash
-#SBATCH -G 1           # 1 GPU (any available type)
-#SBATCH -G a40:2       # 2 A40 GPUs specifically
+#SBATCH --gres=gpu:a40:1   # 1 A40 GPU
+#SBATCH --gres=gpu:a40:2   # 2 A40 GPUs
 ```
 
 ### CPUs
@@ -215,8 +222,8 @@ If you're running the same script many times with different inputs (e.g. a hyper
 ```bash
 #!/bin/bash
 #SBATCH --job-name=lr-sweep
-#SBATCH -p <gpu-partition>
-#SBATCH -G 1
+#SBATCH -p khosla
+#SBATCH --gres=gpu:a40:1
 #SBATCH -c 4
 #SBATCH --mem=32G
 #SBATCH --time=06:00:00
@@ -244,8 +251,8 @@ Submit with `sbatch sweep.sh`. Slurm now creates 5 jobs, each with its own `SLUR
 ```bash
 #!/bin/bash
 #SBATCH --job-name=process-files
-#SBATCH -p <gpu-partition>
-#SBATCH -G 1
+#SBATCH -p khosla
+#SBATCH --gres=gpu:a40:1
 #SBATCH -c 4
 #SBATCH --mem=16G
 #SBATCH -o logs/proc-%A-%a.out
@@ -354,8 +361,8 @@ Here's a somewhat complete template that puts it all together:
 
 # Slurm job options
 #SBATCH --job-name=my-experiment
-#SBATCH -p <gpu-partition>
-#SBATCH -G 1
+#SBATCH -p khosla
+#SBATCH --gres=gpu:a40:1
 #SBATCH -c 8
 #SBATCH --mem=64G
 #SBATCH --time=24:00:00
@@ -396,13 +403,13 @@ This is useful if a job gets stuck on a bad node - cancel the current allocation
 
 | Command | What it does |
 |---|---|
-| `sinfo` | Show cluster partitions and node availability |
+| `sinfo -o "%n %P %G %t"` | Show cluster nodes, partitions, GPUs, and state |
 | `sbatch job.sh` | Submit a batch job |
-| `salloc -p <partition> -G 1` | Start an interactive job with 1 GPU |
+| `srun -p khosla --gres=gpu:a40:1 --pty bash -i` | Start an interactive job with 1 GPU |
 | `squeue --me` | Show your running/pending jobs |
 | `scancel <JOBID>` | Cancel a job |
+| `scontrol requeue <JOBID>` | Manually requeue a job |
 | `sacct -j <JOBID>` | Show stats for a completed/running job |
 | `scontrol show job <JOBID>` | Detailed job info |
 
 ---
-
