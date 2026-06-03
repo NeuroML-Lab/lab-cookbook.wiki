@@ -28,7 +28,7 @@ The lab's storage on SSRDE is mounted at `/labs/khoslalab`. Your home directory 
 
 So your home directory works just like on `khoslalab-1`. 
 
-## How Slurm works (the 30-second version)
+## How Slurm works (the TLDR version)
 
 Instead of running `python train.py` directly, you now write a short **job script** that describes what resources you need and what to run. You then hand it to Slurm with `sbatch`, and the scheduler queues it and runs it when resources are free.
 
