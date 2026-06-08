@@ -73,7 +73,7 @@ When you just want to poke around on a compute node interactively, such as runni
 
 ```bash
 # Request 1 GPU interactively
-srun -p khosla --gres=gpu:a40:1 -c 4 --mem=32G --pty bash -i
+srun -p khosla --gres=gpu:1 -c 4 --mem=32G --pty bash -i
 
 # Your prompt will change to the compute node once resources are allocated
 # Run your code as normal, then exit when done (or CTRL + D)
@@ -94,7 +94,7 @@ For anything longer than a quick test, one should write a job script and submit 
 # Slurm job options 
 #SBATCH --job-name=my-experiment
 #SBATCH -p khosla                    # partition name 
-#SBATCH --gres=gpu:a40:1             # number of GPUs
+#SBATCH --gres=gpu:1             # number of GPUs
 #SBATCH -c 8                         # CPU cores
 #SBATCH --mem=64G                    # RAM
 #SBATCH --time=12:00:00              # wall time limit (HH:MM:SS)
@@ -103,11 +103,6 @@ For anything longer than a quick test, one should write a job script and submit 
 #SBATCH --mail-user=<email>@ucsd.edu # (optional) email for job status
 #SBATCH --mail-type=FAIL             # email only when the job fails
 
-
-# environment setup 
-source ~/.bashrc
-conda activate my-env
-# or: source /labs/khoslalab/projects/$USER/my-project/.venv/bin/activate
 
 # run experiment 
 python train.py \
@@ -139,8 +134,8 @@ Your script runs on the compute node and output is written to the log file - you
 ### GPUs
 
 ```bash
-#SBATCH --gres=gpu:a40:1   # 1 A40 GPU
-#SBATCH --gres=gpu:a40:2   # 2 A40 GPUs
+#SBATCH --gres=gpu:1   # 1 A40 GPU
+#SBATCH --gres=gpu:2   # 2 A40 GPUs
 ```
 
 ### CPUs
@@ -223,15 +218,12 @@ If you're running the same script many times with different inputs (e.g. a hyper
 #!/bin/bash
 #SBATCH --job-name=lr-sweep
 #SBATCH -p khosla
-#SBATCH --gres=gpu:a40:1
+#SBATCH --gres=gpu:1
 #SBATCH -c 4
 #SBATCH --mem=32G
 #SBATCH --time=06:00:00
 #SBATCH -o logs/sweep-%A-%a.out   # %A = array job ID, %a = task index
 #SBATCH -a 0-4                    # 5 tasks, indices 0..4
-
-source ~/.bashrc
-conda activate my-env
 
 # map task index to a learning rate
 LR_VALUES=(1e-2 1e-3 1e-4 5e-4 5e-5)
@@ -252,14 +244,11 @@ Submit with `sbatch sweep.sh`. Slurm now creates 5 jobs, each with its own `SLUR
 #!/bin/bash
 #SBATCH --job-name=process-files
 #SBATCH -p khosla
-#SBATCH --gres=gpu:a40:1
+#SBATCH --gres=gpu:1
 #SBATCH -c 4
 #SBATCH --mem=16G
 #SBATCH -o logs/proc-%A-%a.out
 #SBATCH -a 1-10                   # 10 tasks (1-indexed for sed)
-
-source ~/.bashrc
-conda activate my-env
 
 INPUT_FILE=file_list.txt
 NUM_LINES=$(wc -l < $INPUT_FILE)
@@ -362,7 +351,7 @@ Here's a somewhat complete template that puts it all together:
 # Slurm job options
 #SBATCH --job-name=my-experiment
 #SBATCH -p khosla
-#SBATCH --gres=gpu:a40:1
+#SBATCH --gres=gpu:1
 #SBATCH -c 8
 #SBATCH --mem=64G
 #SBATCH --time=24:00:00
@@ -372,10 +361,6 @@ Here's a somewhat complete template that puts it all together:
 #SBATCH -e logs/slurm-%j.err
 #SBATCH --mail-user=<email>@ucsd.edu
 #SBATCH --mail-type=FAIL
-
-# environment setup
-source ~/.bashrc
-conda activate my-env
 
 echo "SLURM_RESTART_COUNT: ${SLURM_RESTART_COUNT:-0}"
 echo "Job ID: $SLURM_JOB_ID — Node: $SLURMD_NODENAME"
@@ -405,7 +390,7 @@ This is useful if a job gets stuck on a bad node - cancel the current allocation
 |---|---|
 | `sinfo -o "%n %P %G %t"` | Show cluster nodes, partitions, GPUs, and state |
 | `sbatch job.sh` | Submit a batch job |
-| `srun -p khosla --gres=gpu:a40:1 --pty bash -i` | Start an interactive job with 1 GPU |
+| `srun -p khosla --gres=gpu:1 --pty bash -i` | Start an interactive job with 1 GPU |
 | `squeue --me` | Show your running/pending jobs |
 | `scancel <JOBID>` | Cancel a job |
 | `scontrol requeue <JOBID>` | Manually requeue a job |
